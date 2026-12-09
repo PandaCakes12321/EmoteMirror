@@ -55,9 +55,13 @@ public sealed partial class Plugin
         {
             bool changed = false;
             var en = cfg.Enabled;
-            if (ImGui.Checkbox("Copy the emote mod of emotes used on me", ref en)) { cfg.Enabled = en; changed = true; if (!en) Clear(); }
+            if (ImGui.Checkbox("Enabled (react to emotes used on me)", ref en)) { cfg.Enabled = en; changed = true; if (!en) Clear(); }
             var rp = cfg.ReplyMyself;
             if (ImGui.Checkbox("Automatically reply with the same emote", ref rp)) { cfg.ReplyMyself = rp; changed = true; }
+            var copy = cfg.CopyTheirMods;
+            if (ImGui.Checkbox("Copy their modded animation/VFX/sound onto me", ref copy)) { cfg.CopyTheirMods = copy; changed = true; if (!copy) Clear(); }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Off: you emote back with your own animations and mods (synced players already see yours).\nOn: their emote mod is applied to you through Penumbra; this can redraw your character.");
             var tgt = cfg.TargetBeforeReply;
             if (ImGui.Checkbox("Target the player before replying", ref tgt)) { cfg.TargetBeforeReply = tgt; changed = true; }
             var synced = cfg.OnlySynced;

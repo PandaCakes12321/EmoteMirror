@@ -44,6 +44,8 @@ public class Config : IPluginConfiguration
     public bool TargetBeforeReply { get; set; } = true;
     public bool OnlySynced { get; set; } = false;
     public bool OnlyListedEmotes { get; set; } = true;
+    // off: just emote back with your own animations/mods (no Penumbra, no redraw)
+    public bool CopyTheirMods { get; set; } = false;
     // null until first run; filled with the default emotes then (a list initializer would get appended to on load)
     public List<uint>? AllowedEmotes { get; set; } = null;
 }
@@ -298,6 +300,18 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             return;
         }
         var me = Objects.LocalPlayer!;
+        if (!cfg.CopyTheirMods)
+        {
+            // reply-only: emote back with our own animations, nothing copied, no redraw
+            Clear();
+            sourceAddr = addr;
+            sourceIndex = objIndex;
+            sourceEmote = emoteId;
+            if (cfg.ReplyMyself) Reply();
+            sourceAddr = 0;
+            Dbg($"replying with {EmoteLabel(emoteId)} (own mods, nothing copied)");
+            return;
+        }
         bool wasEmoting = IsEmoting(me.Address);
         Clear();
         var (valid, _, coll) = collectionFor.Invoke(me.ObjectIndex);
