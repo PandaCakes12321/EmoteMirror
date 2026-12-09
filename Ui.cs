@@ -62,6 +62,8 @@ public sealed partial class Plugin
             if (ImGui.Checkbox("Copy their modded animation/VFX/sound onto me", ref copy)) { cfg.CopyTheirMods = copy; changed = true; if (!copy) Clear(); }
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("Off: you emote back with your own animations and mods (synced players already see yours).\nOn: their emote mod is applied to you through Penumbra; this can redraw your character.");
+            var stop = cfg.StopWhenTheyStop;
+            if (ImGui.Checkbox("Stop my emote when they stop theirs (dances, /sit, loops)", ref stop)) { cfg.StopWhenTheyStop = stop; changed = true; if (!stop) StopFollow(); }
             var tgt = cfg.TargetBeforeReply;
             if (ImGui.Checkbox("Target the player before replying", ref tgt)) { cfg.TargetBeforeReply = tgt; changed = true; }
             var synced = cfg.OnlySynced;

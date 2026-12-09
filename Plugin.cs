@@ -46,6 +46,7 @@ public class Config : IPluginConfiguration
     public bool OnlyListedEmotes { get; set; } = true;
     // off: just emote back with your own animations/mods (no Penumbra, no redraw)
     public bool CopyTheirMods { get; set; } = false;
+    public bool StopWhenTheyStop { get; set; } = true;
     // null until first run; filled with the default emotes then (a list initializer would get appended to on load)
     public List<uint>? AllowedEmotes { get; set; } = null;
 }
@@ -422,6 +423,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (me == null) { Clear(); return; }
         SyncFriends();
         if (replyAt != DateTime.MaxValue) RunPendingReply();
+        UpdateFollow(me.Address);
         if (pendingSourceAddr != 0)
         {
             if (DateTime.UtcNow > pendingUntil)
@@ -511,10 +513,15 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private ushort replyEmote;
     private ulong replyTargetId;
 
+    private nint replySrcAddr;
+    private ushort replySrcIndex;
+
     private void Reply()
     {
         replyEmote = sourceEmote;
         replyTargetId = 0;
+        replySrcAddr = sourceAddr;
+        replySrcIndex = sourceIndex;
         if (cfg.TargetBeforeReply)
         {
             var src = Objects[sourceIndex];
@@ -531,6 +538,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         if (DateTime.UtcNow < replyAt) return;
         replyAt = DateTime.MaxValue;
+        StartFollow(replySrcAddr, replySrcIndex, replyEmote);
         var em = EmoteManager.Instance();
         if (em != null)
         {
