@@ -43,6 +43,9 @@ public class Config : IPluginConfiguration
     public bool OnlyWhitelist { get; set; } = false;
     public bool TargetBeforeReply { get; set; } = true;
     public bool OnlySynced { get; set; } = false;
+    public bool OnlyListedEmotes { get; set; } = true;
+    // null until first run; filled with the default emotes then (a list initializer would get appended to on load)
+    public List<uint>? AllowedEmotes { get; set; } = null;
 }
 
 public sealed unsafe partial class Plugin : IDalamudPlugin
@@ -101,6 +104,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         cfg = Pi.GetPluginConfig() as Config ?? new Config();
         cfg.ReplyMyself = true; // migrate old installations that delegated replies
+        if (cfg.AllowedEmotes == null) { cfg.AllowedEmotes = DefaultEmoteIds(); Pi.SavePluginConfig(cfg); }
         resolve = new ResolveGameObjectPath(Pi);
         collectionFor = new GetCollectionForObject(Pi);
         addTemp = new AddTemporaryMod(Pi);
@@ -288,6 +292,11 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Start(nint addr, ushort objIndex, ushort emoteId)
     {
+        if (!EmoteAllowed(emoteId))
+        {
+            Dbg($"emote {EmoteLabel(emoteId)} is not on the emote list, ignoring");
+            return;
+        }
         var me = Objects.LocalPlayer!;
         bool wasEmoting = IsEmoting(me.Address);
         Clear();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
@@ -84,6 +85,10 @@ public sealed partial class Plugin
             else ImGui.TextDisabled("Not mirroring anything right now");
         }
 
+        // ---- emote list
+        if (ImGui.CollapsingHeader("Emote list", ImGuiTreeNodeFlags.DefaultOpen))
+            DrawEmoteList();
+
         // ---- white / black lists
         if (ImGui.CollapsingHeader("Whitelist", ImGuiTreeNodeFlags.DefaultOpen))
         {
@@ -101,6 +106,57 @@ public sealed partial class Plugin
             ImGui.TextDisabled("Emotes from these players are never copied.");
             DrawList(Black, ref blackInput);
         }
+    }
+
+    private string emoteSearch = string.Empty;
+
+    private void DrawEmoteList()
+    {
+        ImGui.PushID("emotelist");
+        var only = cfg.OnlyListedEmotes;
+        if (ImGui.Checkbox("Only react to emotes on this list", ref only)) { cfg.OnlyListedEmotes = only; Save(); }
+        ImGui.TextDisabled(cfg.OnlyListedEmotes
+            ? "Emotes not on this list are ignored (no copy, no reply)."
+            : "Off: every emote aimed at you is mirrored.");
+
+        ImGui.SetNextItemWidth(-130);
+        ImGui.InputTextWithHint("##emotesearch", "Search emote to add (name or /command)", ref emoteSearch, 64);
+        ImGui.SameLine();
+        if (ImGui.Button("Reset defaults")) ResetEmotes();
+
+        var allowed = cfg.AllowedEmotes ?? new List<uint>();
+        var q = emoteSearch.Trim();
+        if (q.Length > 0)
+        {
+            var hits = AllEmotes
+                .Where(e => !allowed.Contains(e.Id)
+                            && (e.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                || e.Command.Contains(q, StringComparison.OrdinalIgnoreCase)))
+                .Take(10).ToList();
+            if (hits.Count == 0) ImGui.TextDisabled("No matching emotes");
+            foreach (var e in hits)
+            {
+                ImGui.PushID((int)e.Id);
+                if (ImGui.SmallButton("+")) { AddEmote(e.Id); emoteSearch = string.Empty; }
+                ImGui.SameLine();
+                ImGui.TextUnformatted($"{e.Name} ({e.Command})");
+                ImGui.PopID();
+            }
+            ImGui.Separator();
+        }
+
+        if (allowed.Count == 0) ImGui.TextDisabled("Empty");
+        uint? remove = null;
+        foreach (var id in allowed)
+        {
+            ImGui.PushID((int)id);
+            if (ImGui.SmallButton("x")) remove = id;
+            ImGui.SameLine();
+            ImGui.TextUnformatted(EmoteLabel(id));
+            ImGui.PopID();
+        }
+        if (remove != null) RemoveEmote(remove.Value);
+        ImGui.PopID();
     }
 
     private void DrawList(NameList l, ref string input)
