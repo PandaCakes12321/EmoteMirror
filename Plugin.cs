@@ -42,6 +42,7 @@ public class Config : IPluginConfiguration
     public List<string> Whitelist { get; set; } = new();
     public bool OnlyWhitelist { get; set; } = false;
     public bool TargetBeforeReply { get; set; } = true;
+    public bool OnlySynced { get; set; } = false;
 }
 
 public sealed unsafe partial class Plugin : IDalamudPlugin

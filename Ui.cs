@@ -59,6 +59,8 @@ public sealed partial class Plugin
             if (ImGui.Checkbox("Automatically reply with the same emote", ref rp)) { cfg.ReplyMyself = rp; changed = true; }
             var tgt = cfg.TargetBeforeReply;
             if (ImGui.Checkbox("Target the player before replying", ref tgt)) { cfg.TargetBeforeReply = tgt; changed = true; }
+            var synced = cfg.OnlySynced;
+            if (ImGui.Checkbox("Only for players synced with me (Loporrit / Lightless / Mare forks)", ref synced)) { cfg.OnlySynced = synced; changed = true; }
             var friends = cfg.OnlyFriends;
             if (ImGui.Checkbox("Only for players on my friend list", ref friends)) { cfg.OnlyFriends = friends; changed = true; }
             var party = cfg.OnlyParty;

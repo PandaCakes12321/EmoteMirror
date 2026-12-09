@@ -73,11 +73,31 @@ public sealed unsafe partial class Plugin
         return false;
     }
 
+    // Mare-family sync plugins (Loporrit, Lightless, Mare, Player Sync, Snowcloak) all expose
+    // "<Name>.GetHandledAddresses": the addresses of the players they are currently syncing with you.
+    private static readonly string[] SyncPluginLabels =
+        { "LoporritSync", "LightlessSync", "MareSynchronos", "PlayerSync", "Snowcloak" };
+
+    private bool IsSynced(IPlayerCharacter pc)
+    {
+        foreach (var name in SyncPluginLabels)
+        {
+            try
+            {
+                var handled = Pi.GetIpcSubscriber<List<nint>>(name + ".GetHandledAddresses").InvokeFunc();
+                if (handled != null && handled.Contains(pc.Address)) return true;
+            }
+            catch (Exception) { /* that sync plugin isn't installed or isn't ready */ }
+        }
+        return false;
+    }
+
     internal bool Allowed(IPlayerCharacter pc, out string why)
     {
         if (IsBlocked(pc)) { why = "blacklisted"; return false; }
         if (InList(White, pc)) { why = "whitelisted"; return true; }
         if (cfg.OnlyWhitelist) { why = "not whitelisted"; return false; }
+        if (cfg.OnlySynced && !IsSynced(pc)) { why = "not synced"; return false; }
         var friend = !cfg.OnlyFriends || IsFriend(pc);
         var party = !cfg.OnlyParty || IsPartyMember(pc);
         why = $"friend={friend}, party={party}";
