@@ -41,6 +41,7 @@ public class Config : IPluginConfiguration
     public List<string> Blacklist { get; set; } = new();
     public List<string> Whitelist { get; set; } = new();
     public bool OnlyWhitelist { get; set; } = false;
+    public bool TargetBeforeReply { get; set; } = true;
 }
 
 public sealed unsafe partial class Plugin : IDalamudPlugin
@@ -480,6 +481,13 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void Reply()
     {
+        // target whoever emoted at us so the reply emote is aimed back at them
+        if (cfg.TargetBeforeReply)
+        {
+            var src = Objects[sourceIndex];
+            if (src != null && src.Address == sourceAddr)
+                Targets.Target = src;
+        }
         var em = EmoteManager.Instance();
         if (em != null && em->ExecuteEmote(sourceEmote, null)) return;
         // fallback: the chat command

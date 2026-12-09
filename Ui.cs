@@ -57,6 +57,8 @@ public sealed partial class Plugin
             if (ImGui.Checkbox("Copy the emote mod of emotes used on me", ref en)) { cfg.Enabled = en; changed = true; if (!en) Clear(); }
             var rp = cfg.ReplyMyself;
             if (ImGui.Checkbox("Automatically reply with the same emote", ref rp)) { cfg.ReplyMyself = rp; changed = true; }
+            var tgt = cfg.TargetBeforeReply;
+            if (ImGui.Checkbox("Target the player before replying", ref tgt)) { cfg.TargetBeforeReply = tgt; changed = true; }
             var friends = cfg.OnlyFriends;
             if (ImGui.Checkbox("Only for players on my friend list", ref friends)) { cfg.OnlyFriends = friends; changed = true; }
             var party = cfg.OnlyParty;
