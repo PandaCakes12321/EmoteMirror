@@ -69,7 +69,7 @@ public sealed partial class Plugin
 
     // emotes recently aimed at us (this session only), newest first, one entry per emote
     internal sealed record RecentEmote(uint Id, string From, DateTime At);
-    private const int MaxRecentEmotes = 15;
+    private const int MaxRecentEmotes = 5;
     internal readonly List<RecentEmote> RecentEmotes = new();
 
     private void NoteRecentEmote(uint id, string from)
