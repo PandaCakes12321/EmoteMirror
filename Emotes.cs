@@ -67,6 +67,18 @@ public sealed partial class Plugin
         if (cfg.AllowedEmotes?.Remove(id) == true) Save();
     }
 
+    // emotes recently aimed at us (this session only), newest first, one entry per emote
+    internal sealed record RecentEmote(uint Id, string From, DateTime At);
+    private const int MaxRecentEmotes = 15;
+    internal readonly List<RecentEmote> RecentEmotes = new();
+
+    private void NoteRecentEmote(uint id, string from)
+    {
+        RecentEmotes.RemoveAll(r => r.Id == id);
+        RecentEmotes.Insert(0, new RecentEmote(id, from, DateTime.Now));
+        if (RecentEmotes.Count > MaxRecentEmotes) RecentEmotes.RemoveRange(MaxRecentEmotes, RecentEmotes.Count - MaxRecentEmotes);
+    }
+
     internal void ResetEmotes()
     {
         cfg.AllowedEmotes = DefaultEmoteIds();

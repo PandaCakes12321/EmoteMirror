@@ -143,13 +143,34 @@ public sealed partial class Plugin
             foreach (var e in hits)
             {
                 ImGui.PushID((int)e.Id);
-                if (ImGui.SmallButton("+")) { AddEmote(e.Id); emoteSearch = string.Empty; }
+                if (ImGui.SmallButton("+")) AddEmote(e.Id); // keep the search open so more can be added
                 ImGui.SameLine();
                 ImGui.TextUnformatted($"{e.Name} ({e.Command})");
                 ImGui.PopID();
             }
+            if (ImGui.SmallButton("Clear search")) emoteSearch = string.Empty;
             ImGui.Separator();
         }
+
+        if (ImGui.TreeNodeEx("Recently used on you##recent", ImGuiTreeNodeFlags.DefaultOpen))
+        {
+            if (RecentEmotes.Count == 0) ImGui.TextDisabled("Nothing yet this session");
+            foreach (var r in RecentEmotes)
+            {
+                ImGui.PushID((int)r.Id + 100000);
+                var listed = allowed.Contains(r.Id);
+                if (listed) { if (ImGui.SmallButton("x")) RemoveEmote(r.Id); }
+                else if (ImGui.SmallButton("+")) AddEmote(r.Id);
+                ImGui.SameLine();
+                var label = $"{EmoteLabel(r.Id)} - {r.From}, {Ago(r.At)}";
+                if (listed) ImGui.TextColored(new Vector4(0.5f, 0.9f, 0.5f, 1), label);
+                else ImGui.TextUnformatted(label);
+                ImGui.PopID();
+            }
+            ImGui.TreePop();
+        }
+        ImGui.Separator();
+        ImGui.TextUnformatted("On the list:");
 
         if (allowed.Count == 0) ImGui.TextDisabled("Empty");
         uint? remove = null;
@@ -163,6 +184,14 @@ public sealed partial class Plugin
         }
         if (remove != null) RemoveEmote(remove.Value);
         ImGui.PopID();
+    }
+
+    private static string Ago(DateTime at)
+    {
+        var s = DateTime.Now - at;
+        if (s.TotalSeconds < 60) return $"{(int)s.TotalSeconds}s ago";
+        if (s.TotalMinutes < 60) return $"{(int)s.TotalMinutes}m ago";
+        return $"{(int)s.TotalHours}h ago";
     }
 
     private void DrawList(NameList l, ref string input)

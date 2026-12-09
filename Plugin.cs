@@ -198,6 +198,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             if (cfg.Enabled && me != null && targetId == me.GameObjectId && instigatorAddr != (ulong)me.Address)
             {
                 var src = Objects.FirstOrDefault(o => (ulong)o.Address == instigatorAddr);
+                NoteRecentEmote(emoteId, src?.Name.TextValue ?? "?");
                 if (src is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter pc)
                 {
                     var worldName = pc.HomeWorld.ValueNullable?.Name.ExtractText() ?? "?";
