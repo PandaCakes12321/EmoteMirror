@@ -64,6 +64,11 @@ public sealed partial class Plugin
                 ImGui.SetTooltip("Off: you emote back with your own animations and mods (synced players already see yours).\nOn: their emote mod is applied to you through Penumbra; this can redraw your character.");
             var stop = cfg.StopWhenTheyStop;
             if (ImGui.Checkbox("Stop my emote when they stop theirs (dances, /sit, loops)", ref stop)) { cfg.StopWhenTheyStop = stop; changed = true; if (!stop) StopFollow(); }
+            var guard = cfg.LoopGuardSeconds;
+            ImGui.SetNextItemWidth(160);
+            if (ImGui.SliderInt("Loop guard (seconds, 0 = off)", ref guard, 0, 30)) { cfg.LoopGuardSeconds = guard; changed = true; }
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("If you emoted at someone within this many seconds, their emote back is treated as their reply\nand not answered. Stops two mirror plugins from replying to each other forever.");
             var tgt = cfg.TargetBeforeReply;
             if (ImGui.Checkbox("Target the player before replying", ref tgt)) { cfg.TargetBeforeReply = tgt; changed = true; }
             var synced = cfg.OnlySynced;

@@ -47,6 +47,8 @@ public class Config : IPluginConfiguration
     // off: just emote back with your own animations/mods (no Penumbra, no redraw)
     public bool CopyTheirMods { get; set; } = false;
     public bool StopWhenTheyStop { get; set; } = true;
+    // loop guard: an emote from someone we emoted at within this many seconds is treated as their reply and ignored (0 = off)
+    public int LoopGuardSeconds { get; set; } = 10;
     // null until first run; filled with the default emotes then (a list initializer would get appended to on load)
     public List<uint>? AllowedEmotes { get; set; } = null;
 }
@@ -207,7 +209,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                     var worldName = pc.HomeWorld.ValueNullable?.Name.ExtractText() ?? "?";
                     var allowed = Allowed(pc, out var why);
                     Dbg($"emote: {pc.Name.TextValue} @ {worldName} (worldId={pc.HomeWorld.RowId}), {why}, flags={pc.StatusFlags}");
-                    if (allowed) Start(src.Address, src.ObjectIndex, emoteId);
+                    if (allowed && IsReplyToMe(pc.GameObjectId, out var secs))
+                        Dbg($"loop guard: I emoted at {pc.Name.TextValue} {secs:0.0}s ago, treating this as their reply, not answering");
+                    else if (allowed) Start(src.Address, src.ObjectIndex, emoteId);
                 }
                 else if (src == null)
                 {
@@ -219,6 +223,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                     Dbg("emote: source not in ObjectTable yet, scheduled a retry");
                 }
             }
+            else if (me != null && instigatorAddr == (ulong)me.Address && targetId != 0 && targetId != me.GameObjectId)
+                NoteOutgoingEmote(targetId); // our own emote at someone (typed by hand or a mirror reply)
             else if (cfg.Debug && cfg.Enabled && me != null)
                 Log.Debug($"emote received, but target did not match: target={targetId}, me={me.GameObjectId}");
         }
@@ -523,12 +529,36 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private nint replySrcAddr;
     private ushort replySrcIndex;
 
+    // loop guard: who we last emoted at, and when. Two mirrors (or any auto-reply plugins) would otherwise answer each
+    // other forever; an emote arriving from someone we emoted at shortly before is their reply, so we let it end there.
+    private readonly Dictionary<ulong, DateTime> lastEmotedAt = new();
+
+    private void NoteOutgoingEmote(ulong targetId)
+    {
+        if (targetId == 0) return;
+        var now = DateTime.UtcNow;
+        lastEmotedAt[targetId] = now;
+        if (lastEmotedAt.Count > 64)
+            foreach (var k in lastEmotedAt.Where(kv => (now - kv.Value).TotalSeconds > 60).Select(kv => kv.Key).ToList())
+                lastEmotedAt.Remove(k);
+    }
+
+    private bool IsReplyToMe(ulong fromId, out double secondsAgo)
+    {
+        secondsAgo = 0;
+        if (cfg.LoopGuardSeconds <= 0 || !lastEmotedAt.TryGetValue(fromId, out var at)) return false;
+        secondsAgo = (DateTime.UtcNow - at).TotalSeconds;
+        return secondsAgo <= cfg.LoopGuardSeconds;
+    }
+
     private void Reply()
     {
         replyEmote = sourceEmote;
         replyTargetId = 0;
         replySrcAddr = sourceAddr;
         replySrcIndex = sourceIndex;
+        var who = Objects[sourceIndex];
+        if (who != null && who.Address == sourceAddr) NoteOutgoingEmote(who.GameObjectId);
         if (cfg.TargetBeforeReply)
         {
             var src = Objects[sourceIndex];
