@@ -131,14 +131,17 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         AddonLifecycle.RegisterListener(AddonEvent.PostSetup, "Emote", OnEmoteWindowSetup);
         ContextMenu.OnMenuOpened += OnMenuOpened;
         InitUi();
-        Commands.AddHandler("/emotemirror", new CommandInfo(OnCommand)
+        Commands.AddHandler("/mirror", new CommandInfo(OnCommand)
         {
-            HelpMessage = "on | off | reply (toggle auto-reply) | debug | block/allow [First Last[@World]] (no name = current target) | unblock/unallow <name> | blacklist | whitelist | onlywhite",
+            HelpMessage = "open the window | on | off | reply (toggle auto-reply) | debug | block/allow [First Last[@World]] (no name = current target) | unblock/unallow <name> | blacklist | whitelist | onlywhite",
         });
+        // old name kept as a hidden alias
+        Commands.AddHandler("/emotemirror", new CommandInfo(OnCommand) { ShowInHelp = false });
     }
 
     public void Dispose()
     {
+        Commands.RemoveHandler("/mirror");
         Commands.RemoveHandler("/emotemirror");
         ContextMenu.OnMenuOpened -= OnMenuOpened;
         DisposeUi();

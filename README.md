@@ -23,12 +23,12 @@ https://raw.githubusercontent.com/PandaCakes12321/Targetlines/repo/pluginmaster.
 tick it, **Save**, then find the plugin in `/xlplugins`.
 
 ## Commands
-`/emotemirror` — window  
-`/emotemirror on | off | reply | debug`  
-`/emotemirror block | allow [Name Surname[@World]]` — blacklist / whitelist; without a name uses your current target  
-`/emotemirror unblock | unallow Name Surname[@World]`  
-`/emotemirror blacklist | whitelist` — print a list  
-`/emotemirror onlywhite` — toggle "only whitelist"  
+`/mirror` — window (`/emotemirror` still works as an alias)  
+`/mirror on | off | reply | debug`  
+`/mirror block | allow [Name Surname[@World]]` — blacklist / whitelist; without a name uses your current target  
+`/mirror unblock | unallow Name Surname[@World]`  
+`/mirror blacklist | whitelist` — print a list  
+`/mirror onlywhite` — toggle "only whitelist"  
 
 Right-click a player → *Emote Mirror: add to whitelist / add to blacklist* (or remove from a list).
 
