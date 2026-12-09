@@ -1,4 +1,6 @@
-# Emote Mirror
+# Emote Mirror (EN)
+
+English translation of [Amletick's Emote Mirror](https://github.com/Amletick/EmoteMirror). All UI, chat messages and context menu entries are translated from Russian; plugin behaviour is unchanged. Uses the internal name `EmoteMirrorEN`, so don't run it at the same time as the original (both register `/emotemirror`).
 
 Dalamud plugin for FFXIV. When another player uses an emote on you, it copies **their modded emote** (animation `.pap`/`.tmb`, VFX, sounds — resolved through their Penumbra collection, e.g. from a Lightless/Mare sync) onto you as a temporary Penumbra mod and replies with the same emote. The temporary mod is removed when your emote ends.
 
@@ -15,7 +17,7 @@ Appearance try-on that used to live here moved to **[Look Mirror](https://github
 In game: `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, add
 
 ```
-https://raw.githubusercontent.com/Amletick/EmoteMirror/main/repo.json
+https://raw.githubusercontent.com/PandaCakes12321/Targetlines/repo/pluginmaster.json
 ```
 
 tick it, **Save**, then find the plugin in `/xlplugins`.
@@ -28,7 +30,7 @@ tick it, **Save**, then find the plugin in `/xlplugins`.
 `/emotemirror blacklist | whitelist` — print a list  
 `/emotemirror onlywhite` — toggle "only whitelist"  
 
-Right-click a player → *Emote Mirror: в белый список / в чёрный список* (or remove from a list).
+Right-click a player → *Emote Mirror: add to whitelist / add to blacklist* (or remove from a list).
 
 ## Requirements
-Penumbra. Built with Dalamud.NET.Sdk 15 (`dotnet build -c Release`), load `bin/Release/EmoteMirror.dll` as a dev plugin.
+Penumbra. Built with Dalamud.NET.Sdk 15 (`dotnet build -c Release`), load `bin/Release/EmoteMirrorEN.dll` as a dev plugin.

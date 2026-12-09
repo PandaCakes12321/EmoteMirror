@@ -50,51 +50,51 @@ public sealed partial class Plugin
     internal void DrawUi()
     {
         // ---- emotes
-        if (ImGui.CollapsingHeader("Эмоции", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader("Emotes", ImGuiTreeNodeFlags.DefaultOpen))
         {
             bool changed = false;
             var en = cfg.Enabled;
-            if (ImGui.Checkbox("Копировать мод эмоции, которую кидают в меня", ref en)) { cfg.Enabled = en; changed = true; if (!en) Clear(); }
+            if (ImGui.Checkbox("Copy the emote mod of emotes used on me", ref en)) { cfg.Enabled = en; changed = true; if (!en) Clear(); }
             var rp = cfg.ReplyMyself;
-            if (ImGui.Checkbox("Самостоятельно отвечать эмоцией", ref rp)) { cfg.ReplyMyself = rp; changed = true; }
+            if (ImGui.Checkbox("Automatically reply with the same emote", ref rp)) { cfg.ReplyMyself = rp; changed = true; }
             var friends = cfg.OnlyFriends;
-            if (ImGui.Checkbox("Применять только к игрокам из списка друзей", ref friends)) { cfg.OnlyFriends = friends; changed = true; }
+            if (ImGui.Checkbox("Only for players on my friend list", ref friends)) { cfg.OnlyFriends = friends; changed = true; }
             var party = cfg.OnlyParty;
-            if (ImGui.Checkbox("Применять только к участникам группы (и кросс-ворлд)", ref party)) { cfg.OnlyParty = party; changed = true; }
+            if (ImGui.Checkbox("Only for party members (including cross-world)", ref party)) { cfg.OnlyParty = party; changed = true; }
             var syncFriends = cfg.SyncFriends;
-            if (ImGui.Checkbox("Синхронизировать список друзей вне данжей", ref syncFriends)) { cfg.SyncFriends = syncFriends; changed = true; }
+            if (ImGui.Checkbox("Cache friend list outside of duties", ref syncFriends)) { cfg.SyncFriends = syncFriends; changed = true; }
             var mute = cfg.MuteCopiedSound;
-            if (ImGui.Checkbox("Копировать эмоцию без звука", ref mute)) { cfg.MuteCopiedSound = mute; changed = true; if (appliedTo != Guid.Empty) Apply(); }
+            if (ImGui.Checkbox("Copy emotes without sound", ref mute)) { cfg.MuteCopiedSound = mute; changed = true; if (appliedTo != Guid.Empty) Apply(); }
             var openWithEmotes = cfg.OpenWithEmoteWindow;
-            if (ImGui.Checkbox("Открывать окно Emote Mirror вместе с окном эмоций", ref openWithEmotes)) { cfg.OpenWithEmoteWindow = openWithEmotes; changed = true; }
+            if (ImGui.Checkbox("Open Emote Mirror together with the Emote window", ref openWithEmotes)) { cfg.OpenWithEmoteWindow = openWithEmotes; changed = true; }
             var dbg = cfg.Debug;
-            if (ImGui.Checkbox("Отладка в чат", ref dbg)) { cfg.Debug = dbg; changed = true; }
+            if (ImGui.Checkbox("Debug output to chat", ref dbg)) { cfg.Debug = dbg; changed = true; }
             if (changed) Save();
             if (appliedTo != Guid.Empty)
             {
                 var who = Objects[sourceIndex]?.Name.TextValue ?? "?";
-                ImGui.TextColored(new Vector4(0.5f, 0.9f, 0.5f, 1), $"Сейчас повторяю: {who}, файлов {paths.Count}");
+                ImGui.TextColored(new Vector4(0.5f, 0.9f, 0.5f, 1), $"Currently mirroring: {who}, {paths.Count} files");
                 ImGui.SameLine();
-                if (ImGui.SmallButton("Снять")) Clear();
+                if (ImGui.SmallButton("Remove")) Clear();
             }
-            else ImGui.TextDisabled("Сейчас ничего не повторяю");
+            else ImGui.TextDisabled("Not mirroring anything right now");
         }
 
         // ---- white / black lists
-        if (ImGui.CollapsingHeader("Белый список", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader("Whitelist", ImGuiTreeNodeFlags.DefaultOpen))
         {
             var ow = cfg.OnlyWhitelist;
-            if (ImGui.Checkbox("Копировать только у игроков из белого списка", ref ow))
+            if (ImGui.Checkbox("Only copy from whitelisted players", ref ow))
             {
                 cfg.OnlyWhitelist = ow; Save();
                 if (ow && appliedTo != Guid.Empty && Objects[sourceIndex] is IPlayerCharacter src && src.Address == sourceAddr && !Allowed(src, out _)) Clear();
             }
-            ImGui.TextDisabled("Эти игроки проходят всегда, даже если не друзья и не в группе.");
+            ImGui.TextDisabled("These players always pass, even if they aren't friends or in your party.");
             DrawList(White, ref whiteInput);
         }
-        if (ImGui.CollapsingHeader("Чёрный список", ImGuiTreeNodeFlags.DefaultOpen))
+        if (ImGui.CollapsingHeader("Blacklist", ImGuiTreeNodeFlags.DefaultOpen))
         {
-            ImGui.TextDisabled("Эмоции этих игроков не копируются никогда.");
+            ImGui.TextDisabled("Emotes from these players are never copied.");
             DrawList(Black, ref blackInput);
         }
     }
@@ -103,9 +103,9 @@ public sealed partial class Plugin
     {
         ImGui.PushID(l.Title);
         ImGui.SetNextItemWidth(-130);
-        var enter = ImGui.InputTextWithHint("##name", "Имя Фамилия[@Мир]", ref input, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+        var enter = ImGui.InputTextWithHint("##name", "First Last[@World]", ref input, 64, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
-        if ((ImGui.Button("Добавить") || enter) && input.Trim().Length > 0)
+        if ((ImGui.Button("Add") || enter) && input.Trim().Length > 0)
         {
             if (Add(l, input, false)) input = string.Empty;
         }
@@ -113,11 +113,11 @@ public sealed partial class Plugin
         var target = Targets.Target as IPlayerCharacter;
         var noTarget = target == null || target.Address == Objects.LocalPlayer?.Address;
         if (noTarget) ImGui.BeginDisabled();
-        if (ImGui.Button("Таргет") && target != null) Add(l, Entry(target), false);
+        if (ImGui.Button("Target") && target != null) Add(l, Entry(target), false);
         if (noTarget) ImGui.EndDisabled();
 
         var list = l.Get(cfg);
-        if (list.Count == 0) ImGui.TextDisabled("Пусто");
+        if (list.Count == 0) ImGui.TextDisabled("Empty");
         string? remove = null;
         foreach (var e in list)
         {

@@ -116,7 +116,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         catch (Exception e)
         {
             Log.Error(e, "emote hook signature not found");
-            Chat.PrintError("[EmoteMirror] Не нашёл функцию эмоций в игре (сигнатура устарела).");
+            Chat.PrintError("[EmoteMirror] Could not find the game's emote function (signature is outdated).");
         }
         Framework.Update += OnUpdate;
         AddonLifecycle.RegisterListener(AddonEvent.PostSetup, "Emote", OnEmoteWindowSetup);
@@ -124,7 +124,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         InitUi();
         Commands.AddHandler("/emotemirror", new CommandInfo(OnCommand)
         {
-            HelpMessage = "on | off | reply (вкл/выкл самостоятельный ответ) | debug | block/allow [Имя Фамилия[@Мир]] (без имени — таргет) | unblock/unallow <имя> | blacklist | whitelist | onlywhite",
+            HelpMessage = "on | off | reply (toggle auto-reply) | debug | block/allow [First Last[@World]] (no name = current target) | unblock/unallow <name> | blacklist | whitelist | onlywhite",
         });
     }
 
@@ -160,7 +160,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             case "whitelist": PrintList(White); return;
             case "onlywhite":
                 cfg.OnlyWhitelist = !cfg.OnlyWhitelist; Save();
-                Chat.Print($"[EmoteMirror] только белый список: {(cfg.OnlyWhitelist ? "да" : "нет")}");
+                Chat.Print($"[EmoteMirror] whitelist only: {(cfg.OnlyWhitelist ? "yes" : "no")}");
                 return;
             case "on": cfg.Enabled = true; break;
             case "off": cfg.Enabled = false; Clear(); break;
@@ -169,8 +169,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             case "": ToggleUi(); return;
         }
         Save();
-        Chat.Print($"[EmoteMirror] {(cfg.Enabled ? "включён" : "выключен")}, отвечаю сам: {(cfg.ReplyMyself ? "да" : "нет")}, отладка: {(cfg.Debug ? "да" : "нет")}" +
-                   (appliedTo != Guid.Empty ? $", сейчас скопировано файлов: {paths.Count}" : ""));
+        Chat.Print($"[EmoteMirror] {(cfg.Enabled ? "enabled" : "disabled")}, auto-reply: {(cfg.ReplyMyself ? "yes" : "no")}, debug: {(cfg.Debug ? "yes" : "no")}" +
+                   (appliedTo != Guid.Empty ? $", files copied right now: {paths.Count}" : ""));
     }
 
     private void OnEmoteWindowSetup(AddonEvent type, AddonArgs args)
@@ -193,7 +193,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 {
                     var worldName = pc.HomeWorld.ValueNullable?.Name.ExtractText() ?? "?";
                     var allowed = Allowed(pc, out var why);
-                    Dbg($"эмоция: {pc.Name.TextValue} @ {worldName} (worldId={pc.HomeWorld.RowId}), {why}, flags={pc.StatusFlags}");
+                    Dbg($"emote: {pc.Name.TextValue} @ {worldName} (worldId={pc.HomeWorld.RowId}), {why}, flags={pc.StatusFlags}");
                     if (allowed) Start(src.Address, src.ObjectIndex, emoteId);
                 }
                 else if (src == null)
@@ -203,11 +203,11 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                     pendingSourceAddr = (nint)instigatorAddr;
                     pendingSourceEmote = emoteId;
                     pendingUntil = DateTime.UtcNow.AddSeconds(1.5);
-                    Dbg("эмоция: источник ещё не найден в ObjectTable, поставил повторную проверку");
+                    Dbg("emote: source not in ObjectTable yet, scheduled a retry");
                 }
             }
             else if (cfg.Debug && cfg.Enabled && me != null)
-                Dbg($"эмоция получена, но цель не совпала: target={targetId}, me={me.GameObjectId}");
+                Dbg($"emote received, but target did not match: target={targetId}, me={me.GameObjectId}");
         }
         catch (Exception e) { Log.Error(e, "OnEmote"); }
         emoteHook!.Original(unk, instigatorAddr, emoteId, targetId, unk2);
@@ -244,7 +244,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (fresh.Count == 0) return;
         cfg.CachedFriends = fresh.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         Save();
-        Dbg($"список друзей синхронизирован: {cfg.CachedFriends.Count}");
+        Dbg($"friend list synced: {cfg.CachedFriends.Count}");
     }
 
     // everything the emoter loads while we mirror them (vfx, sounds, paps) that comes from a mod
@@ -262,7 +262,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             if (!papFiles.TryGetValue(key, out var old) || !string.Equals(old, file, StringComparison.OrdinalIgnoreCase))
             {
                 papFiles[key] = file;
-                Dbg($"новый файл анимации от игрока: {key} -> {Path.GetFileName(file)}");
+                Dbg($"new animation file from player: {key} -> {Path.GetFileName(file)}");
                 papChanged = true;
             }
         }
@@ -308,10 +308,10 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             if (!string.IsNullOrEmpty(key) && !emoteKeys.Contains(key)) emoteKeys.Add(key);
         }
         foreach (var (k, f) in ResolvePaps()) { papFiles[k] = f; Dbg($"{k} -> {Path.GetFileName(f)}"); }
-        if (wasEmoting) { restart = Restart.NeedRedraw; Dbg("уже в эмоции: перезапускаю через перерисовку"); }
+        if (wasEmoting) { restart = Restart.NeedRedraw; Dbg("already emoting: restarting via redraw"); }
         else pendingReply = true;
         if (papFiles.Count > 0) Apply();
-        else Dbg($"у {Objects[objIndex]?.Name} эмоция {emote.Value.Name.ExtractText()} без мода (пока что), жду догрузку");
+        else Dbg($"{Objects[objIndex]?.Name}'s emote {emote.Value.Name.ExtractText()} has no mod (yet), waiting for it to load");
     }
 
     private Dictionary<string, string> ResolvePaps()
@@ -355,7 +355,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         removeTemp.Invoke(Tag, appliedTo, Priority);
         if (paths.Count == 0) return;
         var ec = addTemp.Invoke(Tag, appliedTo, new Dictionary<string, string>(paths), string.Empty, Priority);
-        Dbg($"скопировано {paths.Count} путей: {ec}");
+        Dbg($"copied {paths.Count} paths: {ec}");
     }
 
     private void Clear()
@@ -426,7 +426,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                     if (!papFiles.TryGetValue(k, out var old) || !string.Equals(old, f, StringComparison.OrdinalIgnoreCase))
                     {
                         papFiles[k] = f;
-                        Dbg($"мод игрока догрузился: {k} -> {Path.GetFileName(f)}");
+                        Dbg($"player's mod finished loading: {k} -> {Path.GetFileName(f)}");
                         papChanged = true;
                     }
         }
@@ -439,7 +439,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 restarts++;
                 restart = Restart.NeedRedraw;
                 restartAt = lastRestart.AddSeconds(1.5);
-                Dbg("перезапускаю эмоцию с новым модом");
+                Dbg("restarting emote with the new mod");
             }
         }
         if (dirty) Apply();
@@ -473,7 +473,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         if (emoting) replyStarted = true;
         if ((replyStarted && !emoting) || (!replyStarted && DateTime.UtcNow > waitReplyUntil))
         {
-            Dbg("эмоция закончилась, мод снят");
+            Dbg("emote ended, mod removed");
             Clear();
         }
     }

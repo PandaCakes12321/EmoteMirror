@@ -16,8 +16,8 @@ public sealed unsafe partial class Plugin
 {
     internal sealed record NameList(string Title, string Added, Func<Config, List<string>> Get);
 
-    internal static readonly NameList Black = new("Чёрный список", "в чёрный список", c => c.Blacklist);
-    internal static readonly NameList White = new("Белый список", "в белый список", c => c.Whitelist);
+    internal static readonly NameList Black = new("Blacklist", "to blacklist", c => c.Blacklist);
+    internal static readonly NameList White = new("Whitelist", "to whitelist", c => c.Whitelist);
     private static NameList Other(NameList l) => l == Black ? White : Black;
 
     private static string WorldOf(IPlayerCharacter pc) => pc.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty;
@@ -75,9 +75,9 @@ public sealed unsafe partial class Plugin
 
     internal bool Allowed(IPlayerCharacter pc, out string why)
     {
-        if (IsBlocked(pc)) { why = "в чёрном списке"; return false; }
-        if (InList(White, pc)) { why = "в белом списке"; return true; }
-        if (cfg.OnlyWhitelist) { why = "не в белом списке"; return false; }
+        if (IsBlocked(pc)) { why = "blacklisted"; return false; }
+        if (InList(White, pc)) { why = "whitelisted"; return true; }
+        if (cfg.OnlyWhitelist) { why = "not whitelisted"; return false; }
         var friend = !cfg.OnlyFriends || IsFriend(pc);
         var party = !cfg.OnlyParty || IsPartyMember(pc);
         why = $"friend={friend}, party={party}";
@@ -91,7 +91,7 @@ public sealed unsafe partial class Plugin
         var list = l.Get(cfg);
         if (list.Contains(entry, StringComparer.OrdinalIgnoreCase))
         {
-            if (announce) Chat.Print($"[EmoteMirror] {entry} уже: {l.Title.ToLowerInvariant()}.");
+            if (announce) Chat.Print($"[EmoteMirror] {entry} is already on the {l.Title.ToLowerInvariant()}.");
             return false;
         }
         // one player can't be in both lists
@@ -101,7 +101,7 @@ public sealed unsafe partial class Plugin
         // stop mirroring right away if the current source is no longer allowed
         if (appliedTo != Guid.Empty && Objects[sourceIndex] is IPlayerCharacter src && src.Address == sourceAddr && !Allowed(src, out _))
             Clear();
-        if (announce) Chat.Print($"[EmoteMirror] {entry} добавлен {l.Added}" + (moved ? $" (убран из списка «{Other(l).Title}»)." : "."));
+        if (announce) Chat.Print($"[EmoteMirror] {entry} added {l.Added}" + (moved ? $" (removed from {Other(l).Title.ToLowerInvariant()})." : "."));
         return true;
     }
 
@@ -112,8 +112,8 @@ public sealed unsafe partial class Plugin
         if (removed > 0) Save();
         if (announce)
         {
-            if (removed > 0) Chat.Print($"[EmoteMirror] {entry} убран из списка «{l.Title}».");
-            else Chat.PrintError($"[EmoteMirror] {entry} нет в списке «{l.Title}».");
+            if (removed > 0) Chat.Print($"[EmoteMirror] {entry} removed from {l.Title.ToLowerInvariant()}.");
+            else Chat.PrintError($"[EmoteMirror] {entry} is not on the {l.Title.ToLowerInvariant()}.");
         }
         return removed > 0;
     }
@@ -124,14 +124,14 @@ public sealed unsafe partial class Plugin
         if (Targets.Target is IPlayerCharacter pc && pc.Address != Objects.LocalPlayer?.Address)
             Add(l, Entry(pc), true);
         else
-            Chat.PrintError("[EmoteMirror] Укажи ник (Имя Фамилия[@Мир]) или возьми игрока в таргет.");
+            Chat.PrintError("[EmoteMirror] Give a name (First Last[@World]) or target a player.");
     }
 
     private void PrintList(NameList l)
     {
         var list = l.Get(cfg);
         Chat.Print(list.Count == 0
-            ? $"[EmoteMirror] {l.Title}: пусто."
+            ? $"[EmoteMirror] {l.Title}: empty."
             : $"[EmoteMirror] {l.Title} ({list.Count}): {string.Join(", ", list)}");
     }
 
@@ -146,13 +146,13 @@ public sealed unsafe partial class Plugin
             if (InList(l, pc))
                 args.AddMenuItem(new MenuItem
                 {
-                    Name = $"Emote Mirror: убрать из списка «{l.Title}»", PrefixChar = 'E',
+                    Name = $"Emote Mirror: remove from {l.Title.ToLowerInvariant()}", PrefixChar = 'E',
                     OnClicked = _ => { foreach (var e in l.Get(cfg).Where(e => Matches(e, name, world)).ToList()) Remove(l, e, true); },
                 });
             else
                 args.AddMenuItem(new MenuItem
                 {
-                    Name = $"Emote Mirror: {l.Added}", PrefixChar = 'E',
+                    Name = $"Emote Mirror: add {l.Added}", PrefixChar = 'E',
                     OnClicked = _ => Add(l, $"{name}@{world}", true),
                 });
         }
