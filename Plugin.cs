@@ -216,7 +216,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 }
             }
             else if (cfg.Debug && cfg.Enabled && me != null)
-                Dbg($"emote received, but target did not match: target={targetId}, me={me.GameObjectId}");
+                Log.Debug($"emote received, but target did not match: target={targetId}, me={me.GameObjectId}");
         }
         catch (Exception e) { Log.Error(e, "OnEmote"); }
         emoteHook!.Original(unk, instigatorAddr, emoteId, targetId, unk2);
@@ -251,6 +251,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             fresh.Add($"{entry->NameString}@{entry->HomeWorld}");
         }
         if (fresh.Count == 0) return;
+        var changed = !fresh.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            .SequenceEqual(cfg.CachedFriends.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+        if (!changed) return;
         cfg.CachedFriends = fresh.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         Save();
         Dbg($"friend list synced: {cfg.CachedFriends.Count}");
