@@ -398,6 +398,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         var me = Objects.LocalPlayer;
         if (me == null) { Clear(); return; }
         SyncFriends();
+        if (replyAt != DateTime.MaxValue) RunPendingReply();
         if (pendingSourceAddr != 0)
         {
             if (DateTime.UtcNow > pendingUntil)
@@ -480,19 +481,46 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         }
     }
 
+    // reply in two steps: target whoever emoted at us now, then play the emote a few frames later
+    // (aimed at them explicitly) so the game has registered the new target first
+    private const int ReplyDelayMs = 150;
+    private DateTime replyAt = DateTime.MaxValue;
+    private ushort replyEmote;
+    private ulong replyTargetId;
+
     private void Reply()
     {
-        // target whoever emoted at us so the reply emote is aimed back at them
+        replyEmote = sourceEmote;
+        replyTargetId = 0;
         if (cfg.TargetBeforeReply)
         {
             var src = Objects[sourceIndex];
             if (src != null && src.Address == sourceAddr)
+            {
                 Targets.Target = src;
+                replyTargetId = src.GameObjectId;
+            }
         }
+        replyAt = DateTime.UtcNow.AddMilliseconds(replyTargetId != 0 ? ReplyDelayMs : 0);
+    }
+
+    private void RunPendingReply()
+    {
+        if (DateTime.UtcNow < replyAt) return;
+        replyAt = DateTime.MaxValue;
         var em = EmoteManager.Instance();
-        if (em != null && em->ExecuteEmote(sourceEmote, null)) return;
-        // fallback: the chat command
-        var emote = Data.GetExcelSheet<Emote>().GetRowOrDefault(sourceEmote);
+        if (em != null)
+        {
+            var vtbl = EmoteManager.PlayEmoteOption.StaticVirtualTablePointer;
+            if (replyTargetId != 0 && vtbl != null)
+            {
+                var opt = new EmoteManager.PlayEmoteOption { VirtualTable = vtbl, TargetId = replyTargetId };
+                if (em->ExecuteEmote(replyEmote, &opt)) { Dbg($"replied with emote {replyEmote} at target {replyTargetId:X}"); return; }
+            }
+            if (em->ExecuteEmote(replyEmote, null)) return;
+        }
+        // fallback: the chat command (uses the current target)
+        var emote = Data.GetExcelSheet<Emote>().GetRowOrDefault(replyEmote);
         var cmd = emote?.TextCommand.ValueNullable?.Command.ExtractText();
         if (string.IsNullOrEmpty(cmd)) return;
         var s = Utf8String.FromString(cmd);
