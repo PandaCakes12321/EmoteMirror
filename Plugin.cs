@@ -511,10 +511,10 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         var em = EmoteManager.Instance();
         if (em != null)
         {
-            var vtbl = EmoteManager.PlayEmoteOption.StaticVirtualTablePointer;
+            var vtbl = FFXIVClientStructs.FFXIV.Client.Game.Control.EmoteController.PlayEmoteOption.StaticVirtualTablePointer;
             if (replyTargetId != 0 && vtbl != null)
             {
-                var opt = new EmoteManager.PlayEmoteOption { VirtualTable = vtbl, TargetId = replyTargetId };
+                var opt = new FFXIVClientStructs.FFXIV.Client.Game.Control.EmoteController.PlayEmoteOption { VirtualTable = vtbl, TargetId = replyTargetId };
                 if (em->ExecuteEmote(replyEmote, &opt)) { Dbg($"replied with emote {replyEmote} at target {replyTargetId:X}"); return; }
             }
             if (em->ExecuteEmote(replyEmote, null)) return;
